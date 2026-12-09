@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Churn Prediction Lab</title>
+<meta name="claude:search" content="An interactive machine learning demo that generates a synthetic telecom customer dataset in the browser, trains a logistic regression classifier from scratch, and shows loss curve, ROC curve, AUC, confusion matrix, precision and recall with an adjustable threshold, feature coefficients and a live single-customer risk scorer.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>:root{
+  --bg:#070A18;--ink:#F3F5FF;--muted:#A5AED3;--line:rgba(255,255,255,.14);--glass:rgba(255,255,255,.06);--fill:rgba(255,255,255,.07);
+  --cyan:#22E4FF;--magenta:#FF3DA0;--yellow:#FFD84A;--violet:#8B5CF6;--good:#5CFFA8;--grid:rgba(255,255,255,.08);--pre:rgba(0,0,0,.35);
+  --g1:#22E4FF;--g2:#8B5CF6;--g3:#FF3DA0;--grad:linear-gradient(95deg,var(--g1),var(--g2) 48%,var(--g3));
+  --font-display:'Bricolage Grotesque','Helvetica Neue',Arial,sans-serif;--font-body:'IBM Plex Sans','Helvetica Neue',Arial,sans-serif;--font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#F3F5FD;--ink:#0C1230;--muted:#475177;--line:rgba(12,18,48,.16);--glass:rgba(255,255,255,.78);--fill:rgba(12,18,48,.06);
+  --cyan:#0A86AA;--magenta:#C81E78;--yellow:#A56A00;--violet:#6D3FE0;--good:#0B8F5A;--grid:rgba(12,18,48,.09);--pre:rgba(12,18,48,.06);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(800px 500px at 90% 0%,rgba(139,92,246,.2),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(255,61,160,.13),transparent 60%)}
+h1,h2,h3{font-family:var(--font-display);line-height:1.1;margin:0;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}
+.back{text-decoration:none;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--glass);padding:8px 16px;border-radius:999px}
+.back:hover{border-color:var(--cyan)}
+.tag{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{padding:10px 0 24px}
+.hero h1{font-size:clamp(32px,5.2vw,56px);font-weight:800;margin:8px 0 12px}
+.hero p{color:var(--muted);max-width:68ch;font-size:17px}
+.note{font-size:13.5px;color:var(--muted);border-left:3px solid var(--yellow);padding:6px 12px;margin-top:14px;max-width:80ch;background:var(--fill);border-radius:0 8px 8px 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.g21{grid-template-columns:1.25fr .75fr}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);min-width:0}
+.card h2{font-size:21px;font-weight:700;margin-bottom:4px}
+.card .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+canvas.chart{display:block;width:100%;height:300px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--fill);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.ctl{display:grid;gap:4px;margin-bottom:12px}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;font-weight:500;gap:8px}
+.ctl output{font-family:var(--font-mono);color:var(--yellow)}
+input[type=range]{width:100%;accent-color:var(--cyan);height:26px}
+input[type=number],select{width:100%;background:var(--fill);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);font:inherit;font-size:15px}
+select option{background:var(--bg);color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--cyan)}
+.btn{border:1.5px solid var(--line);background:var(--glass);color:var(--ink);padding:10px 18px;border-radius:12px;font:600 15px var(--font-body);cursor:pointer;transition:transform .15s,border-color .15s}
+.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}
+.btn.primary{background:var(--grad);border-color:transparent;color:#070A18}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.scroll{overflow-x:auto}
+tr.best td{color:var(--good);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;color:#070A18}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:600}
+details p,details li{color:var(--muted);font-size:15px;margin-top:8px}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--fill);padding:1px 6px;border-radius:5px}
+.foot{padding:30px 0 50px;color:var(--muted);font-size:13.5px}
+.confm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:13.5px;align-items:stretch;max-width:340px}
+.confm div{padding:10px;border-radius:10px;text-align:center;background:var(--fill)}
+.confm .h{background:none;color:var(--muted);font-size:12px;display:grid;place-items:center}
+@media(max-width:900px){.g2,.g3,.g4,.g21{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head>
+<body><div class="wrap">
+<div class="top"><span></span><span class="tag">Lab 01 · Classification</span></div>
+<div class="hero"><h1>Churn <span class="grad">Prediction</span> Lab</h1>
+<p>Which customers are about to leave? This page builds a synthetic telecom customer base, trains a logistic regression model from scratch in your browser, and evaluates it on customers the model has never seen.</p>
+<p class="note">Data is synthetic and generated live with a fixed random seed, so every number below is computed on this page and reproducible. It demonstrates the method, not a real company's results.</p></div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="grid g21">
+  <div class="grid">
+    <div class="card"><h2>Training loss</h2><p class="sub">Log-loss on the training set and on the held-out test set, per epoch of gradient descent.</p><canvas class="chart" id="c-loss"></canvas>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="retrain">Retrain with animation</button><span class="sub" id="epoch-note" style="margin:0"></span></div></div>
+    <div class="card"><h2>ROC curve</h2><p class="sub">How well the model ranks churners above stayers. The dot is your chosen threshold.</p><canvas class="chart" id="c-roc"></canvas></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h2>Decision threshold</h2><p class="sub">Lower it to catch more churners at the cost of more false alarms.</p>
+      <div class="ctl"><label for="thr">Flag customers above <output id="o-thr">0.40</output></label><input type="range" id="thr" min="0.05" max="0.95" step="0.01" value="0.40"></div>
+      <div class="confm" id="confm"></div>
+      <p class="sub" style="margin-top:12px" id="biz"></p></div>
+    <div class="card"><h2>What drives churn</h2><p class="sub">Standardised coefficients. Right (pink) raises risk, left (cyan) lowers it.</p><canvas class="chart" id="c-coef" style="height:290px"></canvas></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px"><h2>Score a customer</h2><p class="sub">Change the profile and read the churn probability from the trained model.</p>
+  <div class="grid g3">
+    <div><div class="ctl"><label for="p-ten">Tenure (months) <output id="o-ten"></output></label><input type="range" id="p-ten" min="1" max="72" value="8"></div>
+      <div class="ctl"><label for="p-chg">Monthly charge <output id="o-chg"></output></label><input type="range" id="p-chg" min="20" max="115" value="88"></div>
+      <div class="ctl"><label for="p-call">Support calls <output id="o-call"></output></label><input type="range" id="p-call" min="0" max="8" value="3"></div></div>
+    <div><div class="ctl"><label for="p-con">Contract</label><select id="p-con"><option value="0">Month to month</option><option value="1">One year</option><option value="2">Two years</option></select></div>
+      <div class="ctl"><label for="p-int">Internet</label><select id="p-int"><option value="fiber">Fiber</option><option value="dsl">DSL</option><option value="none">None</option></select></div>
+      <div class="ctl"><label for="p-ap">Autopay</label><select id="p-ap"><option value="0">Off</option><option value="1">On</option></select></div></div>
+    <div><div class="kpi" style="text-align:center"><b id="p-prob" style="font-size:46px">–</b><span id="p-lab">churn probability</span></div><div class="canvas-wrap"><canvas class="chart" id="c-contrib" style="height:170px"></canvas></div></div>
+  </div></div>
+
+<details class="card"><summary>How this works</summary>
+<ul><li><b>Data:</b> 3,000 customers with tenure, monthly charge, support calls, contract type, internet type and autopay. Churn is drawn from a hidden logistic rule plus noise, so there is real signal and real randomness.</li>
+<li><b>Split:</b> 80% train, 20% test, shuffled with a fixed seed. All metrics are on the test set.</li>
+<li><b>Model:</b> logistic regression trained by batch gradient descent with L2 regularisation. Numeric features are standardised using training statistics only, so nothing leaks from the test set.</li>
+<li><b>Metrics:</b> AUC is the probability a random churner scores above a random stayer. Precision, recall and the confusion matrix change with the threshold. "Top 20% capture" is the share of all churners found by contacting only the riskiest fifth of customers.</li>
+<li><b>Baseline:</b> always predicting "stays" has high accuracy but zero recall, which is why accuracy alone is a poor metric here.</li></ul></details>
+<div class="foot">Built from scratch in plain JavaScript. No libraries, no server. Source is this page.</div>
+</div>
+<script>/* shared helpers for the portfolio lab projects */
+const $ = id => document.getElementById(id);
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeRng(seed){ const u = mulberry32(seed); let spare = null;
+  return { u, n(){ if (spare !== null){ const s = spare; spare = null; return s; } let a = 0, b = 0; while (a === 0) a = u(); b = u(); const r = Math.sqrt(-2*Math.log(a)); spare = r*Math.sin(2*Math.PI*b); return r*Math.cos(2*Math.PI*b); },
+    pois(l){ const L = Math.exp(-l); let k = 0, p = 1; do { k++; p *= u(); } while (p > L); return k-1; },
+    exp(m){ return -m*Math.log(1-u()); } }; }
+/* ---- theme sync with the portfolio page ---- */
+(function(){
+  function apply(t){ if (t !== 'light' && t !== 'dark') return; document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('theme', t); } catch(e){} window.dispatchEvent(new Event('themechange')); }
+  let t = null; try { t = localStorage.getItem('theme'); } catch(e){}
+  if (!t){ const h = location.hash.replace('#',''); if (h === 'light' || h === 'dark') t = h; }
+  if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  window.addEventListener('message', e => { if (e.data && e.data.theme) apply(e.data.theme); });
+})();
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+/* ---- canvas charts ---- */
+function fit(cv){ const dpr = Math.min(devicePixelRatio || 1, 2), r = cv.getBoundingClientRect(); const w = r.width, h = r.height; cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h); return { ctx, w, h }; }
+function niceTicks(a,b,n){ const span = b - a, step0 = span/n, mag = Math.pow(10, Math.floor(Math.log10(step0))), r = step0/mag; const step = (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10)*mag; const out = []; for (let v = Math.ceil(a/step)*step; v <= b + 1e-9; v += step) out.push(+v.toPrecision(12)); return out; }
+function axes(cv, o){
+  const { ctx, w, h } = fit(cv); const m = Object.assign({ l:52, r:14, t:14, b:40 }, o.m || {});
+  const pw = w - m.l - m.r, ph = h - m.t - m.b;
+  const X = x => m.l + (x - o.x[0])/(o.x[1]-o.x[0])*pw, Y = y => m.t + ph - (y - o.y[0])/(o.y[1]-o.y[0])*ph;
+  ctx.font = '12px "IBM Plex Mono", monospace'; ctx.lineWidth = 1;
+  const fmt = o.fx || (v => v), fmy = o.fy || (v => v);
+  niceTicks(o.x[0], o.x[1], o.nx || 6).forEach(v => { ctx.strokeStyle = cssv('--grid'); ctx.beginPath(); ctx.moveTo(X(v), m.t); ctx.lineTo(X(v), m.t+ph); ctx.stroke(); ctx.fillStyle = cssv('--muted'); ctx.textAlign = 'center'; ctx.fillText(fmt(v), X(v), m.t+ph+16); });
+  niceTicks(o.y[0], o.y[1], o.ny || 5).forEach(v => { ctx.strokeStyle = cssv('--grid'); ctx.beginPath(); ctx.moveTo(m.l, Y(v)); ctx.lineTo(m.l+pw, Y(v)); ctx.stroke(); ctx.fillStyle = cssv('--muted'); ctx.textAlign = 'right'; ctx.fillText(fmy(v), m.l-8, Y(v)+4); });
+  ctx.strokeStyle = cssv('--line'); ctx.strokeRect(m.l, m.t, pw, ph);
+  ctx.fillStyle = cssv('--muted'); ctx.textAlign = 'center'; if (o.xl) ctx.fillText(o.xl, m.l+pw/2, h-6);
+  if (o.yl){ ctx.save(); ctx.translate(13, m.t+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText(o.yl, 0, 0); ctx.restore(); }
+  return { ctx, w, h, X, Y, m, pw, ph };
+}
+function line(A, xs, ys, color, width, dash){ const c = A.ctx; c.save(); c.beginPath(); c.rect(A.m.l, A.m.t, A.pw, A.ph); c.clip(); c.strokeStyle = color; c.lineWidth = width || 2; c.setLineDash(dash || []); c.lineJoin = 'round'; c.beginPath(); xs.forEach((x,i) => { const px = A.X(x), py = A.Y(ys[i]); i ? c.lineTo(px,py) : c.moveTo(px,py); }); c.stroke(); c.restore(); }
+function band(A, xs, lo, hi, color){ const c = A.ctx; c.save(); c.beginPath(); c.rect(A.m.l, A.m.t, A.pw, A.ph); c.clip(); c.fillStyle = color; c.beginPath(); xs.forEach((x,i) => { i ? c.lineTo(A.X(x), A.Y(hi[i])) : c.moveTo(A.X(x), A.Y(hi[i])); }); for (let i = xs.length-1; i >= 0; i--) c.lineTo(A.X(xs[i]), A.Y(lo[i])); c.closePath(); c.fill(); c.restore(); }
+function dots(A, xs, ys, colors, r, alpha){ const c = A.ctx; c.save(); c.beginPath(); c.rect(A.m.l, A.m.t, A.pw, A.ph); c.clip(); c.globalAlpha = alpha == null ? .75 : alpha; for (let i = 0; i < xs.length; i++){ c.fillStyle = Array.isArray(colors) ? colors[i] : colors; c.beginPath(); c.arc(A.X(xs[i]), A.Y(ys[i]), r || 3, 0, 6.2832); c.fill(); } c.restore(); }
+function text(A, s, x, y, color, align){ A.ctx.fillStyle = color || cssv('--ink'); A.ctx.textAlign = align || 'left'; A.ctx.font = '12px "IBM Plex Mono", monospace'; A.ctx.fillText(s, x, y); }
+/* ---- stats ---- */
+function erf(x){ const s = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1/(1+0.3275911*x); const y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-x*x); return s*y; }
+const normCdf = z => 0.5*(1 + erf(z/Math.SQRT2));
+function normInv(p){ /* Acklam */ const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-0.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const mean = a => a.reduce((s,x) => s+x, 0)/a.length;
+const std = a => { const m = mean(a); return Math.sqrt(a.reduce((s,x) => s+(x-m)*(x-m), 0)/a.length); };
+const fmtN = (x,d) => Number(x).toLocaleString('en-US', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d == null ? 0 : d });
+let _redraw = []; function onRedraw(f){ _redraw.push(f); }
+window.addEventListener('resize', () => { clearTimeout(window.__rt); window.__rt = setTimeout(() => _redraw.forEach(f => f()), 120); });
+window.addEventListener('themechange', () => _redraw.forEach(f => f()));
+/* inside the portfolio viewer, the back link closes the overlay instead of navigating */
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.back'); if (a && window.parent !== window){ e.preventDefault(); window.parent.postMessage({ closeLab: true }, '*'); } });
+</script>
+<script>
+const rng = makeRng(7), N = 3000;
+const FEATS = ['Tenure','Monthly charge','Support calls','Contract: 1 year','Contract: 2 years','Internet: fiber','Internet: DSL','Autopay'];
+function gen(){
+  const rows = [];
+  for (let i = 0; i < N; i++){
+    const tenure = clamp(Math.round(rng.exp(26)) + 1, 1, 72), u = rng.u();
+    const contract = u < .55 ? 0 : u < .8 ? 1 : 2, v = rng.u(), net = v < .38 ? 'fiber' : v < .78 ? 'dsl' : 'none';
+    const charge = clamp(Math.round(22 + (net === 'fiber' ? 42 : net === 'dsl' ? 22 : 0) + rng.u()*38), 20, 115);
+    const calls = Math.min(8, rng.pois(1.3 + (net === 'fiber' ? .5 : 0) + (contract === 0 ? .3 : 0)));
+    const autopay = rng.u() < .5 ? 1 : 0;
+    const z = -1.7 - 0.035*(tenure - 24) + 0.022*(charge - 65) + [0.9, -0.2, -1.2][contract] + 0.3*calls + (net === 'fiber' ? .45 : 0) - 0.35*autopay + 0.55*rng.n();
+    const y = rng.u() < 1/(1+Math.exp(-z)) ? 1 : 0;
+    rows.push({ tenure, charge, calls, contract, net, autopay, y });
+  }
+  return rows;
+}
+const rows = gen();
+const vec = r => [r.tenure, r.charge, r.calls, r.contract === 1 ? 1 : 0, r.contract === 2 ? 1 : 0, r.net === 'fiber' ? 1 : 0, r.net === 'dsl' ? 1 : 0, r.autopay];
+const idx = rows.map((_, i) => i); for (let i = N-1; i > 0; i--){ const j = Math.floor(rng.u()*(i+1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+const cut = Math.floor(N*.8), trI = idx.slice(0, cut), teI = idx.slice(cut);
+const mu = [], sd = []; for (let f = 0; f < 3; f++){ const col = trI.map(i => vec(rows[i])[f]); mu[f] = mean(col); sd[f] = std(col) || 1; }
+const norm = v => v.map((x, f) => f < 3 ? (x - mu[f])/sd[f] : x);
+const Xtr = trI.map(i => norm(vec(rows[i]))), ytr = trI.map(i => rows[i].y), Xte = teI.map(i => norm(vec(rows[i]))), yte = teI.map(i => rows[i].y);
+const sigm = z => 1/(1 + Math.exp(-z));
+let w = new Array(8).fill(0), b = 0, lossTr = [], lossTe = [], epoch = 0;
+const dot = (x) => { let s = b; for (let f = 0; f < 8; f++) s += w[f]*x[f]; return s; };
+const logloss = (X, y) => { let s = 0; for (let i = 0; i < X.length; i++){ const p = clamp(sigm(dot(X[i])), 1e-9, 1-1e-9); s -= y[i]*Math.log(p) + (1-y[i])*Math.log(1-p); } return s/X.length; };
+function step(lr, lam){
+  const gw = new Array(8).fill(0); let gb = 0;
+  for (let i = 0; i < Xtr.length; i++){ const e = sigm(dot(Xtr[i])) - ytr[i]; for (let f = 0; f < 8; f++) gw[f] += e*Xtr[i][f]; gb += e; }
+  for (let f = 0; f < 8; f++) w[f] -= lr*(gw[f]/Xtr.length + lam*w[f]); b -= lr*gb/Xtr.length;
+  epoch++; lossTr.push(logloss(Xtr, ytr)); lossTe.push(logloss(Xte, yte));
+}
+const EPOCHS = 300;
+function reset(){ w = new Array(8).fill(0); b = 0; lossTr = []; lossTe = []; epoch = 0; }
+reset(); for (let e = 0; e < EPOCHS; e++) step(.6, .005);
+
+function evaluate(){
+  const p = Xte.map(x => sigm(dot(x)));
+  const order = p.map((_, i) => i).sort((a, c) => p[c] - p[a]);
+  const P = yte.reduce((s, v) => s + v, 0), Nn = yte.length - P;
+  let tp = 0, fp = 0; const fpr = [0], tpr = [0], thr = [1];
+  order.forEach(i => { if (yte[i]) tp++; else fp++; fpr.push(fp/Nn); tpr.push(tp/P); thr.push(p[i]); });
+  let auc = 0; for (let i = 1; i < fpr.length; i++) auc += (fpr[i]-fpr[i-1])*(tpr[i]+tpr[i-1])/2;
+  const top = Math.floor(order.length*.2); let cap = 0; for (let k = 0; k < top; k++) cap += yte[order[k]];
+  return { p, fpr, tpr, thr, auc, P, Nn, capture: cap/P, base: P/yte.length };
+}
+let EV = evaluate();
+function confusion(t){ let tp = 0, fp = 0, tn = 0, fn = 0; EV.p.forEach((pr, i) => { const pred = pr >= t; if (pred && yte[i]) tp++; else if (pred) fp++; else if (yte[i]) fn++; else tn++; }); return { tp, fp, tn, fn }; }
+
+function drawLoss(){
+  const A = axes($('c-loss'), { x:[0, EPOCHS], y:[Math.floor(Math.min(...lossTr, ...lossTe)*10)/10 - .02, Math.max(lossTr[0], lossTe[0])], xl:'epoch', yl:'log-loss', fy:v => v.toFixed(2) });
+  const xs = lossTr.map((_, i) => i + 1); line(A, xs, lossTr, cssv('--cyan'), 2.4); line(A, xs, lossTe, cssv('--magenta'), 2.4, [6,4]);
+  text(A, '── train', A.m.l+12, A.m.t+18, cssv('--cyan')); text(A, '- - test', A.m.l+12, A.m.t+36, cssv('--magenta'));
+}
+function drawRoc(){
+  const t = +$('thr').value, A = axes($('c-roc'), { x:[0,1], y:[0,1], xl:'false positive rate', yl:'true positive rate', fx:v => v.toFixed(1), fy:v => v.toFixed(1) });
+  line(A, [0,1], [0,1], cssv('--muted'), 1.4, [5,5]);
+  band(A, EV.fpr, EV.fpr, EV.tpr, 'rgba(34,228,255,.14)');
+  line(A, EV.fpr, EV.tpr, cssv('--cyan'), 2.6);
+  const c = confusion(t), x = c.fp/EV.Nn, y = c.tp/EV.P; dots(A, [x], [y], cssv('--yellow'), 7, 1);
+  text(A, 'AUC = ' + EV.auc.toFixed(3), A.m.l + A.pw - 8, A.m.t + A.ph - 12, cssv('--ink'), 'right');
+}
+function drawCoef(){
+  const cv = $('c-coef'), { ctx, w: W, h: H } = fit(cv), LBL = 128, mid = LBL + (W - LBL)/2, half = (W - LBL)/2 - 40, mx = Math.max(...w.map(Math.abs))*1.05 || 1, rowH = (H - 8)/8;
+  ctx.font = '12.5px "IBM Plex Sans", sans-serif';
+  FEATS.forEach((n, i) => { const y = 4 + i*rowH, bw = Math.abs(w[i])/mx*half;
+    ctx.fillStyle = cssv('--muted'); ctx.textAlign = 'left'; ctx.fillText(n, 0, y + rowH*.62);
+    ctx.fillStyle = w[i] >= 0 ? cssv('--magenta') : cssv('--cyan'); ctx.beginPath(); const x0 = w[i] >= 0 ? mid : mid - bw; ctx.roundRect ? ctx.roundRect(x0, y + 4, Math.max(bw, 2), rowH - 10, 4) : ctx.rect(x0, y+4, Math.max(bw,2), rowH-10); ctx.fill();
+    ctx.fillStyle = cssv('--ink'); ctx.textAlign = w[i] >= 0 ? 'left' : 'right'; ctx.fillText((w[i] >= 0 ? '+' : '') + w[i].toFixed(2), w[i] >= 0 ? mid + bw + 6 : mid - bw - 6, y + rowH*.62); });
+  ctx.strokeStyle = cssv('--line'); ctx.beginPath(); ctx.moveTo(mid, 2); ctx.lineTo(mid, H-2); ctx.stroke();
+}
+function renderKpis(){
+  const c = confusion(+$('thr').value), acc = (c.tp + c.tn)/yte.length;
+  $('kpis').innerHTML = [[(EV.auc).toFixed(3), 'AUC on test set'], [fmtN(EV.base*100,1) + '%', 'churn rate in test data'], [fmtN(EV.capture*100,0) + '%', 'churners found in top 20% riskiest'], [fmtN((1-EV.base)*100,1) + '%', 'accuracy of "nobody churns"'], [fmtN(acc*100,1) + '%', 'model accuracy at threshold']].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+}
+function renderConf(){
+  const t = +$('thr').value; $('o-thr').textContent = t.toFixed(2); const c = confusion(t);
+  const prec = c.tp/Math.max(1, c.tp + c.fp), rec = c.tp/Math.max(1, c.tp + c.fn), f1 = 2*prec*rec/Math.max(1e-9, prec + rec);
+  $('confm').innerHTML = `<div class="h"></div><div class="h">Predicted stays</div><div class="h">Predicted churns</div>
+    <div class="h">Actually stayed</div><div>${c.tn}<br><small>true negative</small></div><div style="background:rgba(255,61,160,.18)">${c.fp}<br><small>false alarm</small></div>
+    <div class="h">Actually churned</div><div style="background:rgba(255,61,160,.18)">${c.fn}<br><small>missed</small></div><div style="background:rgba(92,255,168,.18)">${c.tp}<br><small>caught</small></div>`;
+  $('biz').innerHTML = `Precision <b>${(prec*100).toFixed(0)}%</b> · Recall <b>${(rec*100).toFixed(0)}%</b> · F1 <b>${f1.toFixed(2)}</b><br>Calling ${c.tp + c.fp} customers would reach ${c.tp} of the ${EV.P} who churn.`;
+  renderKpis(); drawRoc();
+}
+function profile(){
+  const r = { tenure:+$('p-ten').value, charge:+$('p-chg').value, calls:+$('p-call').value, contract:+$('p-con').value, net:$('p-int').value, autopay:+$('p-ap').value };
+  $('o-ten').textContent = r.tenure; $('o-chg').textContent = '$' + r.charge; $('o-call').textContent = r.calls;
+  const x = norm(vec(r)), p = sigm(dot(x)); $('p-prob').textContent = (p*100).toFixed(0) + '%';
+  $('p-prob').style.color = p < .3 ? cssv('--good') : p < .6 ? cssv('--yellow') : cssv('--magenta');
+  $('p-lab').textContent = p < .3 ? 'low churn risk' : p < .6 ? 'medium churn risk' : 'high churn risk';
+  const con = x.map((v, f) => w[f]*v);
+  const cv = $('c-contrib'), { ctx, w: W, h: H } = fit(cv), mx = Math.max(.5, ...con.map(Math.abs)), rowH = H/8, LBL = 118, mid = LBL + (W - LBL)/2, half = (W - LBL)/2 - 4; ctx.font = '11.5px "IBM Plex Sans", sans-serif';
+  FEATS.forEach((n, i) => { const y = i*rowH, bw = Math.abs(con[i])/mx*half; ctx.fillStyle = cssv('--muted'); ctx.textAlign = 'left'; ctx.fillText(n, 0, y + rowH*.66); ctx.fillStyle = con[i] >= 0 ? cssv('--magenta') : cssv('--cyan'); ctx.fillRect(con[i] >= 0 ? mid : mid - bw, y + 4, Math.max(bw, 1.5), rowH - 8); });
+  ctx.strokeStyle = cssv('--line'); ctx.beginPath(); ctx.moveTo(mid, 0); ctx.lineTo(mid, H); ctx.stroke();
+}
+function renderAll(){ drawLoss(); drawCoef(); renderConf(); profile(); $('epoch-note').textContent = `${epoch} epochs · learning rate 0.6 · L2 0.005`; }
+['p-ten','p-chg','p-call','p-con','p-int','p-ap'].forEach(i => $(i).addEventListener('input', profile));
+$('thr').addEventListener('input', renderConf);
+let animating = false;
+$('retrain').addEventListener('click', () => {
+  if (animating) return; animating = true; $('retrain').disabled = true; reset();
+  (function frame(){ for (let k = 0; k < 4 && epoch < EPOCHS; k++) step(.6, .005); EV = evaluate(); renderAll(); if (epoch < EPOCHS) requestAnimationFrame(frame); else { animating = false; $('retrain').disabled = false; } })();
+});
+onRedraw(renderAll); renderAll();
+window.__lab = { auc: EV.auc, capture: EV.capture, churnRate: EV.base, n: N, test: yte.length };
+</script></body></html>

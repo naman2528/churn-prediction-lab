@@ -1,0 +1,5 @@
+GitHub topics to add (repo page, gear icon next to About):
+machine-learning, logistic-regression, classification, churn-prediction, javascript, data-science
+
+Suggested About description:
+Logistic regression written from scratch that predicts which customers will leave, with a live training curve, ROC/AUC, adjustable threshold and a single-customer risk scorer.
