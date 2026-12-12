@@ -2,7 +2,7 @@
 
 Logistic regression written from scratch that predicts which customers will leave, with a live training curve, ROC/AUC, adjustable threshold and a single-customer risk scorer.
 
-**Live demo:** https://YOUR-GITHUB-USERNAME.github.io/churn-prediction-lab/  *(works after you enable GitHub Pages, see below)*
+**Live demo:** https://naman2528.github.io/churn-prediction-lab/  *(works after you enable GitHub Pages, see below)*
 
 ## What it shows
 - 3,000 synthetic telecom customers, 80/20 train/test split (fixed seed)
